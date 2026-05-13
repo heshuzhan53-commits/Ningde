@@ -1,0 +1,20 @@
+services:
+  ningde:
+    image: ningde-program:latest
+    container_name: ningde-program
+    restart: unless-stopped
+    ports:
+      - "${PORT:-5000}:5000"
+    volumes:
+      - ./data/papers:/app/papers
+      - ./data/prompts:/app/prompts
+      - ./data/extraction_results:/app/extraction_results
+    env_file:
+      - .env
+    environment:
+      - KMP_DUPLICATE_LIB_OK=TRUE
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

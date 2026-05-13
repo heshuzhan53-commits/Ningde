@@ -1,0 +1,1827 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>综合文献处理系统</title>
+    <link href="/static/bootstrap-icons.min.css" rel="stylesheet">
+    <script src="/static/marked.min.js"></script>
+    <link rel="stylesheet" href="/static/katex.min.css">
+    <script src="/static/katex.min.js"></script>
+    <script src="/static/auto-render.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof marked !== 'undefined') {
+                marked.setOptions({breaks:true,gfm:true,headerIds:false,mangle:false});
+            }
+        });
+    </script>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif,"Apple Color Emoji","Segoe UI Emoji";background:#f7f7f8;color:#2d333a;height:100vh;overflow:hidden;}
+        .app{display:flex;height:100vh;}
+        .sidebar{width:260px;background:#f7f7f8;border-right:1px solid #ececf1;display:flex;flex-direction:column;flex-shrink:0;}
+        .sidebar-header{padding:12px;border-bottom:1px solid #ececf1;}
+        .logo-btn{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background .2s;background:transparent;border:none;width:100%;text-align:left;color:#2d333a;font-size:14px;}
+        .logo-btn:hover{background:#ececf1;}
+        .logo-icon{width:24px;height:24px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;color:#2d333a;font-size:12px;}
+        .nav{flex:1;overflow-y:auto;padding:8px;}
+        .nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .2s;margin-bottom:4px;color:#2d333a;font-size:14px;}
+        .nav-item:hover{background:#ececf1;}
+        .nav-item i{font-size:16px;}
+        .chat-history{flex:1;overflow-y:auto;padding:8px;}
+        .chat-item{padding:10px 12px;border-radius:8px;cursor:pointer;transition:background .2s;margin-bottom:4px;color:#2d333a;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;justify-content:space-between;position:relative;}
+        .chat-item:hover{background:#ececf1;}
+        .chat-item:hover .delete-chat-btn{display:flex;}
+        .chat-item.active{background:#ececf1;}
+        .chat-item-text{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+        .delete-chat-btn{display:none;width:24px;height:24px;border-radius:4px;background:transparent;border:none;color:#6e6e80;cursor:pointer;align-items:center;justify-content:center;font-size:14px;transition:all .2s;}
+        .delete-chat-btn:hover{background:#d1d5db;color:#2d333a;}
+        .sidebar-footer{padding:12px;border-top:1px solid #ececf1;}
+        .user-info{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:8px;cursor:pointer;transition:background .2s;}
+        .user-info:hover{background:#ececf1;}
+        .user-avatar{width:32px;height:32px;border-radius:50%;background:#3b82f6;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px;}
+        .user-details{flex:1;}
+        .user-name{font-size:14px;font-weight:500;color:#2d333a;}
+        .user-plan{font-size:12px;color:#6e6e80;}
+        .main-content{flex:1;display:flex;flex-direction:column;background:#fff;position:relative;min-width:0;overflow:hidden;}
+        .top-bar{height:52px;border-bottom:1px solid #ececf1;display:none;align-items:center;justify-content:center;padding:0 16px;background:#fff;}
+        .model-selector{display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:8px;cursor:pointer;transition:background .2s;font-size:14px;color:#2d333a;}
+        .model-selector:hover{background:#f7f7f8;}
+        .model-selector i{font-size:12px;}
+        .messages{flex:1;overflow-y:auto;overflow-x:hidden;padding:24px;display:flex;flex-direction:column;gap:16px;}
+        .messages.empty{justify-content:center;align-items:center;padding-bottom:200px;}
+        .welcome-message{font-size:20px;font-weight:500;color:#2d333a;text-align:center;margin-bottom:0;max-width:800px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;}
+        .message{display:flex;justify-content:flex-end;}
+        .message.assistant{justify-content:flex-start;}
+        .message-inner{max-width:98%;display:flex;gap:12px;align-items:flex-start;}
+        .avatar{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px;}
+        .avatar.user{background:#e5e7eb;color:#2d333a;}
+        .avatar.bot{background:#e5e7eb;color:#2d333a;}
+        .content{flex:1;font-size:12px;line-height:1.6;color:#374151;word-wrap:break-word;word-break:break-word;overflow-wrap:anywhere;background:#f4f4f4;padding:12px 16px;border-radius:18px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;overflow-x:hidden;min-width:0;max-width:100%;}
+        .content h1,.content h2,.content h3{margin:16px 0 8px;font-weight:600;}
+        .content h1{font-size:24px;}
+        .content h2{font-size:20px;}
+        .content h3{font-size:16px;}
+        .content p{margin:8px 0;}
+        .content ul,.content ol{margin:8px 0;padding-left:24px;}
+        .content li{margin:4px 0;}
+        .content code{background:#f7f7f8;padding:2px 6px;border-radius:4px;font-family:monospace;font-size:13px;color:#d63384;}
+        .content pre{background:#2d333a;padding:16px;border-radius:8px;overflow-x:auto;margin:12px 0;}
+        .content pre code{background:transparent;padding:0;color:#fff;}
+        .content a{color:#3b82f6;text-decoration:none;}
+        .content a:hover{text-decoration:underline;}
+        .content blockquote{border-left:3px solid #ececf1;padding-left:16px;margin:12px 0;color:#6e6e80;}
+        .content img{max-width:100%;height:auto;display:block;margin:16px 0;border-radius:8px;}
+        .message-wrapper{display:flex;flex-direction:column;max-width:75%;}
+        .input-area{padding:24px;background:#fff;position:relative;transition:all .3s ease-out;}
+        .input-area.centered{position:absolute;top:50%;left:0;right:0;transform:translateY(-50%);padding:0 24px;}
+        .input-wrapper{max-width:768px;margin:0 auto;position:relative;}
+        .input-container{position:relative;background:#fff;border:1px solid #6e6e80;border-radius:24px;box-shadow:0 0 0 1px rgba(0,0,0,.05);transition:all .2s;}
+        .input-container:focus-within{border-color:#6e6e80;box-shadow:0 0 0 1px rgba(0,0,0,.05);}
+        .input-area.centered .input-container{box-shadow:0 2px 12px rgba(0,0,0,.1);border-color:#6e6e80;}
+        .input-box{display:flex;flex-direction:column;padding:12px 16px;}
+        textarea{width:100%;background:transparent;border:none;outline:none;resize:none;font-size:16px;line-height:24px;color:#2d333a;min-height:24px;max-height:200px;font-family:inherit;}
+        textarea::placeholder{color:#6e6e80;}
+        .input-bottom{display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+        .input-actions{display:flex;gap:4px;}
+        .action-btn{width:32px;height:32px;border-radius:8px;background:#fff;border:none;color:#2d333a;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;}
+        .action-btn:hover{background:#f7f7f8;}
+        .send-btn{width:32px;height:32px;border-radius:8px;background:#fff;border:none;color:#2d333a;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s;}
+        .send-btn:hover{background:#f7f7f8;}
+        .send-btn:disabled{background:#d1d5db;cursor:not-allowed;}
+        .mode-dropdown{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid #d1d5db;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,.1);margin-bottom:8px;display:none;min-width:160px;}
+        .mode-dropdown.show{display:block;}
+        .mode-dropdown-item{padding:10px 16px;cursor:pointer;transition:background .2s;font-size:14px;color:#2d333a;}
+        .mode-dropdown-item:hover{background:#f7f7f8;}
+        .mode-dropdown-item:first-child{border-radius:8px 8px 0 0;}
+        .mode-dropdown-item:last-child{border-radius:0 0 8px 8px;}
+        .folder-dropdown{position:absolute;bottom:100%;left:0;background:#fff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);margin-bottom:12px;display:none;min-width:220px;max-height:320px;overflow-y:auto;padding:8px;}
+        .folder-dropdown.show{display:block;}
+        .folder-dropdown::-webkit-scrollbar{width:8px;}
+        .folder-dropdown::-webkit-scrollbar-track{background:transparent;}
+        .folder-dropdown::-webkit-scrollbar-thumb{background:#d1d5db;border-radius:4px;}
+        .folder-dropdown::-webkit-scrollbar-thumb:hover{background:#9ca3af;}
+        .folder-dropdown-item{padding:12px 16px;cursor:pointer;transition:all .2s;font-size:14px;color:#2d333a;border-radius:8px;display:flex;align-items:center;gap:10px;margin-bottom:4px;}
+        .folder-dropdown-item:hover{background:#f7f7f8;transform:translateX(4px);}
+        .folder-dropdown-item:last-child{margin-bottom:0;}
+        .folder-dropdown-item::before{content:'📁';font-size:16px;}
+        .loading{text-align:center;padding:16px;color:#6e6e80;}
+        .table-wrapper{width:100%;max-width:100%;margin:16px 0;border:1px solid #ececf1;border-radius:8px;overflow:hidden;box-sizing:border-box;}
+        .table{width:100%;border-collapse:collapse;table-layout:auto;font-size:8.5px;line-height:1.3;}
+        .table th,.table td{padding:4px 5px;text-align:left;border-bottom:1px solid #ececf1;border-right:1px solid #ececf1;word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word;hyphens:auto;min-width:45px;max-width:200px;vertical-align:top;white-space:normal;}
+        .table th:last-child,.table td:last-child{border-right:none;}
+        .table tr:last-child td{border-bottom:none;}
+        .table th{background:#f7f7f8;font-weight:600;}
+        .download-btn{background:transparent;border:1px solid #e5e7eb;color:#2d333a;padding:10px 20px;border-radius:8px;cursor:pointer;margin-top:16px;transition:all .2s;}
+        .download-btn:hover{background:#f7f7f8;border-color:#d1d5db;}
+        .error{background:#ef4444;color:#fff;border-radius:8px;padding:12px;margin:12px 0;}
+        .hint{font-size:12px;color:#6e6e80;text-align:center;margin-top:8px;}
+        @keyframes spin{from{transform:rotate(0deg);}to{transform:rotate(360deg);}}
+        @keyframes progressPulse{0%,100%{opacity:1;}50%{opacity:0.4;}}
+        @media(max-width:768px){.sidebar{width:0;display:none;}.message-inner{padding:0 16px;}}
+    </style>
+</head>
+<body>
+    <div class="app">
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo-btn" style="cursor:default;">
+                    <span style="font-weight:600;">综合文献处理系统</span>
+                </div>
+            </div>
+            <div class="nav">
+                <div class="nav-item" onclick="guardNavigate(newChat)"><i class="bi bi-pencil-square"></i>新聊天</div>
+                <div class="nav-item" onclick="guardNavigate(showAppStore)"><i class="bi bi-grid-3x3-gap"></i>管理后台</div>
+                <div class="nav-item" onclick="guardNavigate(showSettings)"><i class="bi bi-gear"></i>设置</div>
+            </div>
+            <div style="padding:8px 12px;font-size:12px;color:#6e6e80;font-weight:600;margin-top:12px;">聊天历史</div>
+            <div class="chat-history" id="chatHistoryList"></div>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar">H</div>
+                    <div class="user-details">
+                        <div class="user-name">用户</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="main-content">
+            <div class="top-bar">
+                <div class="model-selector">
+                    <span id="topModeText">ChatGPT</span>
+                    <i class="bi bi-chevron-down"></i>
+                </div>
+            </div>
+            <div class="messages empty" id="messages">
+                <div class="welcome-message" id="welcomeText">材料科学大模型系统，加速你的材料科研发现。</div>
+            </div>
+            <div class="loading" id="loading" style="display:none;">
+                <i class="bi bi-arrow-repeat" style="display:inline-block;animation:spin 1s linear infinite;"></i> 正在处理...
+            </div>
+            <div class="input-area centered" id="inputArea">
+                <div class="input-wrapper">
+                    <div class="input-container">
+                        <div class="input-box">
+                            <textarea id="input" placeholder="" rows="1"></textarea>
+                            <div class="input-bottom">
+                                <div class="input-actions">
+                                    <button class="action-btn" id="folderBtn" onclick="toggleFolder()" style="position:relative;width:auto;max-width:180px;padding:0 10px;gap:5px;display:flex;align-items:center;background:#f3f4f6;border-radius:8px;">
+                                        <i class="bi bi-folder" style="flex-shrink:0;font-size:15px;line-height:1;"></i>
+                                        <span id="folderBtnText" style="font-size:12px;line-height:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#2d333a;">未加载文件夹</span>
+                                        <div class="folder-dropdown" id="folderMenu"></div>
+                                    </button>
+                                </div>
+                                <button class="send-btn" id="send" onclick="send()"><i class="bi bi-arrow-up"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let mode='question',data=[],currentFolder='',folderDocCount=0,isFirstMsg=true,currentChatId=null,currentPage=1;
+        let chatHistory={question:[]};
+        let allChats=[];
+        let _taskRunning=false;
+        const welcomeMsg={question:'欢迎使用问答系统！我可以基于您选择的文档回答问题。'};
+
+        function guardNavigate(fn){
+            if(_taskRunning){
+                alert('当前有任务正在运行，请等待完成后再操作。');
+                return;
+            }
+            fn();
+        }
+        window.addEventListener('beforeunload',e=>{
+            if(_taskRunning){e.preventDefault();e.returnValue='';}
+        });
+        
+        // 显示管理后台
+        function showAppStore(){
+            console.log('showAppStore called');
+            const inputArea = document.getElementById('inputArea');
+            const msgContainer = document.getElementById('messages');
+            if (!inputArea || !msgContainer) {
+                console.error('Required elements not found');
+                return;
+            }
+            inputArea.style.display='none'; // 隐藏输入框
+            msgContainer.classList.remove('empty');
+            msgContainer.style.height='calc(100vh - 52px)';
+            msgContainer.style.padding='0';
+            msgContainer.style.overflow='hidden';
+            
+            let html='<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;">';
+            html+='<h2 style="margin:0 0 16px 0;font-size:24px;font-weight:600;color:#2d333a;">管理后台</h2>';
+            html+='<div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>';
+            html+='<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;">';
+
+            // 文件管理
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="showFileManagement()" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">📂</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">文件管理</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">创建文件夹、上传PDF文献，管理文档向量库</div></div>';
+
+            // 提示词管理
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="showPromptManager()" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">✏️</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">提示词管理</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">创建和管理自定义提示词，在数据提取时灵活调用</div></div>';
+
+            // 数据提取
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="showExtractionPanel()" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">⛏️</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">数据提取</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">从文档中提取材料实验数据，支持批量提取和数据导出</div></div>';
+            
+            // 问答系统
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="selectAppMode(\'question\')" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">💬</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">问答系统</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">基于文档内容回答问题，智能检索相关信息</div></div>';
+            
+            // 数据提取记录
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="showExtractionRecords()" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">🗄️</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">数据提取记录</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">查看和管理历次数据提取结果，支持浏览、下载和删除</div></div>';
+
+            // 提取文本
+            html+='<div style="background:#f7f7f8;border-radius:12px;padding:20px;cursor:pointer;transition:all .2s;" onclick="showPdfParser()" onmouseover="this.style.background=\'#ececf1\';this.style.transform=\'translateY(-2px)\'" onmouseout="this.style.background=\'#f7f7f8\';this.style.transform=\'translateY(0)\'">';
+            html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px;">';
+            html+='<div style="width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#fffef8;font-size:24px;">📄</div>';
+            html+='<div style="flex:1;"><div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:4px;">提取文本</div></div>';
+            html+='</div><div style="font-size:13px;color:#6e6e80;line-height:1.5;">上传PDF文献，提取文字内容并导出为TXT文件</div></div>';
+            
+            html+='</div></div>';
+            msgContainer.innerHTML=html;
+        }
+        
+        // 显示文件管理界面（两栏布局）
+        function showFileManagement(){
+            document.getElementById('inputArea').style.display='none';
+            const msgContainer=document.getElementById('messages');
+            msgContainer.classList.remove('empty');
+            msgContainer.style.height='calc(100vh - 52px)';
+            msgContainer.style.padding='0';
+            msgContainer.style.overflow='hidden';
+
+            let html='<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow:hidden;">';
+            // 顶栏
+            html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-shrink:0;">';
+            html+='<h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">文件管理</h2>';
+            html+='<button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;"><i class="bi bi-grid-3x3-gap"></i> 返回管理后台</button>';
+            html+='</div>';
+            html+='<div style="width:100%;height:1px;background:#ececf1;margin-bottom:12px;flex-shrink:0;"></div>';
+            // 状态消息
+            html+='<div id="fileStatusMessage" style="display:none;padding:10px 14px;border-radius:8px;margin-bottom:10px;font-size:13px;flex-shrink:0;"></div>';
+            // 加载提示
+
+            // 两栏主体
+            html+='<div style="display:flex;gap:16px;flex:1;min-height:0;">';
+
+            // 左栏：文件夹列表
+            html+='<div style="width:240px;flex-shrink:0;display:flex;flex-direction:column;gap:8px;">';
+            html+='<button onclick="showCreateFolderInput()" style="width:100%;padding:9px 12px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;gap:6px;" onmouseover="this.style.opacity=\'0.85\'" onmouseout="this.style.opacity=\'1\'"><i class="bi bi-plus-lg"></i>新建文件夹</button>';
+            html+='<div id="createFolderInput" style="display:none;padding:10px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;">';
+            html+='<input type="text" id="newFolderName" placeholder="输入文件夹名称" style="width:100%;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:13px;margin-bottom:8px;box-sizing:border-box;">';
+            html+='<div style="display:flex;gap:6px;"><button onclick="createNewFolder()" style="flex:1;padding:7px;background:#2d333a;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:13px;">创建</button>';
+            html+='<button onclick="hideCreateFolderInput()" style="flex:1;padding:7px;background:#e5e7eb;color:#2d333a;border:1px solid #d1d5db;border-radius:6px;cursor:pointer;font-size:13px;">取消</button></div></div>';
+            html+='<div id="folderListPanel" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:4px;"></div>';
+            html+='</div>';
+
+            // 右栏：文件夹内容
+            html+='<div id="folderDetailPanel" style="flex:1;overflow-y:auto;border:1px solid #e5e7eb;border-radius:12px;padding:20px;background:#fafafa;display:flex;flex-direction:column;align-items:center;justify-content:center;">';
+            html+='<i class="bi bi-folder2-open" style="font-size:48px;color:#d1d5db;margin-bottom:12px;"></i>';
+            html+='<div style="font-size:14px;color:#9ca3af;">点击左侧文件夹查看内容</div>';
+            html+='</div>';
+
+            html+='</div></div>';
+            msgContainer.innerHTML=html;
+            // 进入文件管理时重置选中状态，确保右侧不显示旧内容
+            _fmFolder=''; _fmPage=1; _fmSearch='';
+            loadFolderList();
+        }
+
+        // 加载文件夹列表到左栏
+        async function loadFolderList(){
+            try{
+                const r=await fetch('/get_folders');
+                const d=await r.json();
+                const panel=document.getElementById('folderListPanel');
+                if(!panel)return;
+                if(!d.success||!d.folders||d.folders.length===0){
+                    panel.innerHTML='<div style="padding:16px;color:#9ca3af;font-size:13px;text-align:center;">暂无文件夹<br>点击上方按钮新建</div>';
+                    return;
+                }
+                panel.innerHTML='';
+                d.folders.forEach(item=>{
+                    const folder   = item.name;
+                    const docCount = item.doc_count||0;
+                    const sf = folder.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+                    const div=document.createElement('div');
+                    div.className='folder-list-item';
+                    div.dataset.folder=folder;
+                    div.style.cssText='display:flex;align-items:center;gap:6px;padding:9px 10px;border-radius:8px;cursor:pointer;background:#fff;border:1px solid #e5e7eb;transition:all .15s;';
+                    div.innerHTML=
+                        `<i class="bi bi-folder2" style="color:#f59e0b;font-size:16px;flex-shrink:0;"></i>`+
+                        `<span class="fl-name" style="flex:1;font-size:13px;color:#2d333a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${folder}">${folder}</span>`+
+                        `<span class="fl-count" style="font-size:11px;color:#9ca3af;flex-shrink:0;white-space:nowrap;">${docCount}</span>`+
+                        `<button class="fl-actions" onclick="event.stopPropagation();startRenameFolder('${sf}',this)" style="width:22px;height:22px;border:none;background:transparent;color:#9ca3af;cursor:pointer;border-radius:4px;display:none;align-items:center;justify-content:center;flex-shrink:0;padding:0;" onmouseover="this.style.color='#3b82f6';this.style.background='#eff6ff'" onmouseout="this.style.color='#9ca3af';this.style.background='transparent'" title="重命名"><i class="bi bi-pencil" style="font-size:12px;"></i></button>`+
+                        `<button class="fl-actions" onclick="event.stopPropagation();deleteFolderByName('${sf}')" style="width:22px;height:22px;border:none;background:transparent;color:#9ca3af;cursor:pointer;border-radius:4px;display:none;align-items:center;justify-content:center;flex-shrink:0;padding:0;" onmouseover="this.style.color='#ef4444';this.style.background='#fee2e2'" onmouseout="this.style.color='#9ca3af';this.style.background='transparent'" title="删除"><i class="bi bi-trash3" style="font-size:12px;"></i></button>`;
+
+                    const showActions=()=>{
+                        div.querySelector('.fl-count').style.display='none';
+                        div.querySelectorAll('.fl-actions').forEach(b=>b.style.display='flex');
+                    };
+                    const hideActions=()=>{
+                        div.querySelector('.fl-count').style.display='';
+                        div.querySelectorAll('.fl-actions').forEach(b=>b.style.display='none');
+                    };
+
+                    div.addEventListener('click',()=>openFolderDetail(folder,1,''));
+                    div.addEventListener('mouseover',()=>{
+                        if(!div.classList.contains('active-folder')) div.style.background='#f3f4f6';
+                        showActions();
+                    });
+                    div.addEventListener('mouseout',()=>{
+                        if(!div.classList.contains('active-folder')){div.style.background='#fff';hideActions();}
+                    });
+                    panel.appendChild(div);
+                });
+            }catch(e){console.error('loadFolderList error:',e);}
+        }
+
+        // 内联重命名文件夹
+        function startRenameFolder(folder, btn){
+            if(_taskRunning){showFileStatusMessage('有任务正在运行，请等待完成','error');return;}
+            const div=btn.closest('.folder-list-item');
+            if(!div)return;
+            const nameSpan=div.querySelector('.fl-name');
+            if(!nameSpan)return;
+            const oldName=folder;
+            // 将名字 span 替换为 input
+            const inp=document.createElement('input');
+            inp.type='text';
+            inp.value=oldName;
+            inp.style.cssText='flex:1;font-size:13px;padding:2px 6px;border:1px solid #93c5fd;border-radius:6px;outline:none;min-width:0;';
+            nameSpan.replaceWith(inp);
+            inp.focus();
+            inp.select();
+            const done=async()=>{
+                const newName=inp.value.trim();
+                if(!newName||newName===oldName){inp.replaceWith(nameSpan);return;}
+                try{
+                    const r=await fetch('/rename_folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({old_name:oldName,new_name:newName})});
+                    const d=await r.json();
+                    if(d.success){
+                        showFileStatusMessage(`文件夹已重命名为「${d.new_name}」`,'success');
+                        const wasOpen=(_fmFolder===oldName);
+                        if(wasOpen){_fmFolder=d.new_name;}
+                        await loadFolderList();
+                        if(wasOpen) await openFolderDetail(d.new_name,_fmPage,_fmSearch);
+                    }else{showFileStatusMessage(d.message||'重命名失败','error');inp.replaceWith(nameSpan);}
+                }catch(e){showFileStatusMessage('重命名失败','error');inp.replaceWith(nameSpan);}
+            };
+            inp.addEventListener('keydown',e=>{if(e.key==='Enter')done();if(e.key==='Escape'){inp.replaceWith(nameSpan);}});
+            inp.addEventListener('blur',done);
+        }
+
+        // 文件管理分页状态
+        let _fmFolder='', _fmPage=1, _fmSearch='';
+
+        // 点击文件夹，显示右栏内容（支持分页和搜索）
+        async function openFolderDetail(folderName, page, search){
+            if(page===undefined) page=1;
+            if(search===undefined) search='';
+            _fmFolder=folderName; _fmPage=page; _fmSearch=search;
+
+            document.querySelectorAll('.folder-list-item').forEach(el=>{
+                el.classList.remove('active-folder');
+                el.style.background='#fff';
+                el.style.borderColor='#e5e7eb';
+                // 非选中项：恢复数字、隐藏图标
+                const cnt=el.querySelector('.fl-count');
+                if(cnt) cnt.style.display='';
+                el.querySelectorAll('.fl-actions').forEach(b=>b.style.display='none');
+            });
+            const activeEl=document.querySelector(`.folder-list-item[data-folder="${CSS.escape(folderName)}"]`);
+            if(activeEl){
+                activeEl.classList.add('active-folder');
+                activeEl.style.background='#eff6ff';
+                activeEl.style.borderColor='#93c5fd';
+                // 选中项：隐藏数字、显示图标
+                const cnt=activeEl.querySelector('.fl-count');
+                if(cnt) cnt.style.display='none';
+                activeEl.querySelectorAll('.fl-actions').forEach(b=>b.style.display='flex');
+            }
+
+            const panel=document.getElementById('folderDetailPanel');
+            if(!panel)return;
+            panel.style.alignItems='';panel.style.justifyContent='';
+
+            // 只刷新文件列表区，保留上传区（如果已渲染）
+            const listWrap=document.getElementById('fmFileListWrap');
+            if(!listWrap){
+                panel.innerHTML='<div style="display:flex;align-items:center;justify-content:center;height:80px;color:#9ca3af;font-size:13px;"><i class="bi bi-arrow-repeat" style="animation:spin 1s linear infinite;margin-right:6px;"></i>加载中...</div>';
+            } else {
+                listWrap.innerHTML='<div style="padding:20px;text-align:center;color:#9ca3af;font-size:13px;"><i class="bi bi-arrow-repeat" style="animation:spin 1s linear infinite;margin-right:6px;"></i>加载中...</div>';
+            }
+
+            const url='/get_folder_files?folder='+encodeURIComponent(folderName)
+                      +'&page='+page+'&per_page=20&search='+encodeURIComponent(search);
+            try{
+                const r=await fetch(url);
+                const d=await r.json();
+                // 竞态保护：若请求期间用户已切换到其他文件夹，丢弃过期结果
+                if(_fmFolder!==folderName) return;
+                renderFolderDetail(folderName,d);
+            }catch(e){
+                if(_fmFolder===folderName && panel)
+                    panel.innerHTML='<div style="color:#ef4444;padding:16px;font-size:13px;">加载失败</div>';
+            }
+        }
+
+        // 渲染右栏文件夹内容（分页版）
+        function renderFolderDetail(folderName, resp){
+            const panel=document.getElementById('folderDetailPanel');
+            if(!panel)return;
+            panel.style.alignItems='';panel.style.justifyContent='';
+
+            const files      = resp.files||[];
+            const total      = resp.total||0;
+            const page       = resp.page||1;
+            const totalPages = resp.total_pages||1;
+            const search     = _fmSearch||'';
+
+            // 每次渲染时把当前文件夹写入 input 的 data-folder，保证上传目标始终正确
+            const existingInp=document.getElementById('detailFileInput');
+            if(existingInp) existingInp.dataset.folder=folderName;
+
+            // 如果右栏还没有骨架，整体渲染一次；否则只刷新文件列表区
+            const hasShell = !!document.getElementById('fmFileListWrap');
+            if(!hasShell){
+                let html='<div style="display:flex;flex-direction:column;height:100%;gap:0;">';
+                // 标题行
+                html+=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-shrink:0;">`;
+                html+=`<i class="bi bi-folder2-open" style="color:#f59e0b;font-size:19px;flex-shrink:0;"></i>`;
+                html+=`<span id="fmDetailTitle" style="font-size:16px;font-weight:600;color:#2d333a;">${folderName}</span>`;
+                html+=`</div>`;
+                // 搜索栏 + 上传按钮同行
+                html+=`<div style="display:flex;gap:8px;flex-shrink:0;margin-bottom:10px;align-items:center;">`;
+                html+=`<div style="flex:1;display:flex;align-items:center;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;background:#fff;">`;
+                html+=`<i class="bi bi-search" style="padding:0 10px;color:#9ca3af;font-size:13px;flex-shrink:0;"></i>`;
+                html+=`<input id="fmSearchInput" type="text" placeholder="搜索文件名..." value="${search.replace(/"/g,'&quot;')}" style="flex:1;padding:7px 0;border:none;outline:none;font-size:13px;background:transparent;">`;
+                html+=`<button onclick="_fmDoSearch()" style="padding:0 12px;height:34px;background:transparent;border:none;border-left:1px solid #e5e7eb;color:#6e6e80;cursor:pointer;font-size:13px;flex-shrink:0;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='transparent'"><i class="bi bi-arrow-return-left"></i></button>`;
+                html+=`</div>`;
+                html+=`<button onclick="document.getElementById('detailFileInput').click()" style="padding:6px 14px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;display:flex;align-items:center;gap:6px;flex-shrink:0;height:34px;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'"><i class="bi bi-upload"></i>上传文件</button>`;
+                html+=`<input type="file" id="detailFileInput" multiple accept=".pdf" style="display:none;" data-folder="">`;
+                html+=`</div>`;
+                html+='<div style="height:1px;background:#ececf1;margin-bottom:10px;flex-shrink:0;"></div>';
+                // 文件列表（可滚动区）
+                html+='<div id="fmFileListWrap" style="flex:1;overflow-y:auto;min-height:0;"></div>';
+                // 翻页栏（固定在底部，不参与滚动）
+                html+='<div id="fmPagination" style="flex-shrink:0;"></div>';
+                html+='</div>';
+                panel.innerHTML=html;
+
+                // 搜索框回车
+                document.getElementById('fmSearchInput').addEventListener('keydown',e=>{if(e.key==='Enter')_fmDoSearch();});
+                // 上传按钮：从 data-folder 属性读目标文件夹，每次切换文件夹时更新该属性
+                const inp=document.getElementById('detailFileInput');
+                inp.dataset.folder=folderName;   // 初次渲染时写入当前文件夹
+                inp.addEventListener('change',e=>{
+                    const folder=e.target.dataset.folder;
+                    handleFilesUpload(Array.from(e.target.files), folder);
+                });
+            } else {
+                // 更新标题和搜索词
+                const titleEl=document.getElementById('fmDetailTitle');
+                if(titleEl) titleEl.textContent=folderName;
+                const si=document.getElementById('fmSearchInput');
+                if(si) si.value=search;
+            }
+
+            // 刷新文件列表
+            const wrap=document.getElementById('fmFileListWrap');
+            if(!wrap)return;
+
+            let listHtml='';
+            if(files.length===0){
+                listHtml='<div style="text-align:center;padding:32px 16px;color:#9ca3af;font-size:13px;"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:8px;"></i>'+(search?'未找到匹配文件':'暂无文件，请点击右上角上传')+'</div>';
+            } else {
+                files.forEach(f=>{
+                    const t=f.title||f;
+                    const sf=folderName.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+                    const st=t.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+                    listHtml+=`<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid #e5e7eb;border-radius:8px;margin-bottom:5px;background:#fff;"><i class="bi bi-file-earmark-pdf" style="color:#ef4444;font-size:16px;flex-shrink:0;"></i><span style="flex:1;font-size:13px;color:#2d333a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${t}">${t}</span><button onclick="deleteSingleFile('${sf}','${st}',this)" style="padding:3px 10px;border:1px solid #fca5a5;background:#fee2e2;color:#dc2626;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;" onmouseover="this.style.background='#fecaca'" onmouseout="this.style.background='#fee2e2'">删除</button></div>`;
+                });
+            }
+
+            wrap.innerHTML=listHtml;
+
+            // 翻页控件单独渲染到底部固定栏
+            const pgBar=document.getElementById('fmPagination');
+            if(pgBar){
+                if(totalPages>1){
+                    const p=page, tp=totalPages, fn=folderName.replace(/\\/g,'\\\\').replace(/'/g,"\\'"), sq=search.replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+                    let pg=`<div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 0;border-top:1px solid #ececf1;margin-top:6px;">`;
+                    pg+=`<button onclick="openFolderDetail('${fn}',1,'${sq}')" ${p<=1?'disabled':''} style="padding:5px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:${p<=1?'not-allowed':'pointer'};color:${p<=1?'#d1d5db':'#2d333a'};font-size:12px;">首页</button>`;
+                    pg+=`<button onclick="openFolderDetail('${fn}',${p-1},'${sq}')" ${p<=1?'disabled':''} style="padding:5px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:${p<=1?'not-allowed':'pointer'};color:${p<=1?'#d1d5db':'#2d333a'};font-size:12px;">上一页</button>`;
+                    pg+=`<span style="font-size:13px;color:#6e6e80;padding:0 6px;">第 ${p} / ${tp} 页（共 ${total} 个）</span>`;
+                    pg+=`<button onclick="openFolderDetail('${fn}',${p+1},'${sq}')" ${p>=tp?'disabled':''} style="padding:5px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:${p>=tp?'not-allowed':'pointer'};color:${p>=tp?'#d1d5db':'#2d333a'};font-size:12px;">下一页</button>`;
+                    pg+=`<button onclick="openFolderDetail('${fn}',${tp},'${sq}')" ${p>=tp?'disabled':''} style="padding:5px 10px;border:1px solid #e5e7eb;border-radius:6px;background:#fff;cursor:${p>=tp?'not-allowed':'pointer'};color:${p>=tp?'#d1d5db':'#2d333a'};font-size:12px;">末页</button>`;
+                    pg+=`</div>`;
+                    pgBar.innerHTML=pg;
+                } else {
+                    pgBar.innerHTML='';
+                }
+            }
+        }
+
+        // 搜索触发
+        function _fmDoSearch(){
+            const q=(document.getElementById('fmSearchInput')||{}).value||'';
+            _fmSearch=q;
+            openFolderDetail(_fmFolder,1,q);
+        }
+        
+        // 显示创建文件夹输入框
+        function showCreateFolderInput(){
+            document.getElementById('createFolderInput').style.display='block';
+            document.getElementById('newFolderName').focus();
+        }
+        
+        // 隐藏创建文件夹输入框
+        function hideCreateFolderInput(){
+            document.getElementById('createFolderInput').style.display='none';
+            document.getElementById('newFolderName').value='';
+        }
+
+        // 删除文件夹（通过名称）
+        async function deleteFolderByName(folder){
+            if(_taskRunning){showFileStatusMessage('有任务正在运行，请等待完成','error');return;}
+            if(!confirm(`确定删除文件夹「${folder}」吗？\n\n该操作将同时删除文件夹内所有文件和向量库，且无法恢复！`))return;
+            try{
+                const r=await fetch('/delete_folder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder})});
+                const d=await r.json();
+                if(d.success){
+                    showFileStatusMessage(`文件夹「${folder}」已删除`,'success');
+                    await loadFolderList();
+                    const panel=document.getElementById('folderDetailPanel');
+                    if(panel){panel.style.alignItems='center';panel.style.justifyContent='center';panel.innerHTML='<i class="bi bi-folder2-open" style="font-size:48px;color:#d1d5db;margin-bottom:12px;"></i><div style="font-size:14px;color:#9ca3af;">点击左侧文件夹查看内容</div>';}
+                }else{showFileStatusMessage(d.message,'error');}
+            }catch(e){showFileStatusMessage('删除文件夹失败','error');}
+        }
+
+        // 删除单个文件（并重建向量库）
+        async function deleteSingleFile(folder,title,btn){
+            if(_taskRunning){showFileStatusMessage('有任务正在运行，请等待完成','error');return;}
+            if(!confirm(`确定删除文件「${title}」吗？\n\n该操作将同时从向量库中移除该文件，且无法恢复！`))return;
+            _taskRunning=true;
+            if(btn){btn.disabled=true;btn.textContent='删除中...';}
+            showFileStatusMessage('正在删除文件并重建向量库，请稍候...','info');
+            try{
+                const r=await fetch('/delete_file',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder,title})});
+                const d=await r.json();
+                if(d.success){
+                    showFileStatusMessage(`文件「${title}」已删除`,'success');
+                    await openFolderDetail(folder,_fmPage,_fmSearch);
+                    loadFolderList();
+                }else{
+                    showFileStatusMessage(d.message||'删除失败','error');
+                    if(btn){btn.disabled=false;btn.textContent='删除';}
+                }
+            }catch(e){
+                showFileStatusMessage('删除失败','error');
+                if(btn){btn.disabled=false;btn.textContent='删除';}
+            }finally{_taskRunning=false;}
+        }
+        
+        // 创建新文件夹
+        async function createNewFolder(){
+            const folderName=document.getElementById('newFolderName').value.trim();
+            if(!folderName){showFileStatusMessage('请输入文件夹名称','error');return;}
+            try{
+                const r=await fetch('/create_category',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({category:folderName})});
+                const d=await r.json();
+                if(d.success){
+                    showFileStatusMessage(`文件夹"${d.category||folderName}"创建成功`,'success');
+                    hideCreateFolderInput();
+                    await loadFolderList();
+                    await openFolderDetail(d.category||folderName,1,'');
+                }else{showFileStatusMessage(d.message,'error');}
+            }catch(e){showFileStatusMessage('创建文件夹失败','error');}
+        }
+
+        // 处理文件上传（folder 参数由调用方传入）
+        async function handleFilesUpload(files,folder){
+            const pdfFiles=files.filter(f=>f.type==='application/pdf'||f.name.toLowerCase().endsWith('.pdf'));
+            if(pdfFiles.length===0){showFileStatusMessage('请选择PDF格式的文件','error');return;}
+            if(!folder){showFileStatusMessage('未指定目标文件夹','error');return;}
+            if(_taskRunning){showFileStatusMessage('有任务正在运行，请等待完成','error');return;}
+            _taskRunning=true;
+            showFileStatusMessage(`正在上传并处理 ${pdfFiles.length} 个PDF文件，请耐心等待...`,'info');
+            const formData=new FormData();
+            pdfFiles.forEach(f=>formData.append('files',f));
+            formData.append('folder',folder);
+            try{
+                const r=await fetch('/upload_files',{method:'POST',body:formData});
+                const d=await r.json();
+                if(d.success){
+                    showFileStatusMessage(`✅ ${d.uploaded_count||''} 个文件上传并处理完成！`,'success');
+                    const inp=document.getElementById('detailFileInput');
+                    if(inp)inp.value='';
+                    await openFolderDetail(folder);
+                    loadFolderList();
+                }else{showFileStatusMessage(`上传失败：${d.message}`,'error');}
+            }catch(e){showFileStatusMessage('上传失败','error');}
+            finally{_taskRunning=false;}
+        }
+        
+        // 显示文件状态消息
+        function showFileStatusMessage(message,type){
+            const statusMsg=document.getElementById('fileStatusMessage');
+            if(!statusMsg)return;
+            const colors={success:'#10b981',error:'#ef4444',info:'#3b82f6'};
+            statusMsg.textContent=message;
+            statusMsg.style.background=colors[type]||'#3b82f6';
+            statusMsg.style.color='#fff';
+            statusMsg.style.display='block';
+            if(type!=='info') setTimeout(()=>statusMsg.style.display='none',5000);
+        }
+        
+        
+        function selectAppMode(m){
+            saveChatHistory(); // 保存当前模式的聊天记录
+            saveCurrentChat(); // 保存当前对话
+            
+            // 切换模式前，检查新模式是否有对应的聊天记录
+            const hasHistoryInNewMode = chatHistory[m] && chatHistory[m].length > 0;
+            
+            mode=m;
+            document.getElementById('inputArea').style.display=''; //恢复显示输入框
+            document.getElementById('messages').style.height='';document.getElementById('messages').style.padding='';document.getElementById('messages').style.overflow=''; //恢复默认样式
+            
+            // 只有在新模式没有聊天记录时才创建新对话
+            if(!hasHistoryInNewMode){
+                currentChatId=null;
+            }
+            
+            document.getElementById('input').placeholder='';
+            updateButtonsVisibility(); // 更新按钮显示状态
+            loadChatHistory(); // 加载新模式的聊天记录
+            updateChatList(); // 更新聊天列表
+            loadFolders();
+        }
+        function updateButtonsVisibility(){
+            const folderBtn=document.getElementById('folderBtn');
+            if(folderBtn)folderBtn.style.display='flex';
+        }
+        function toggleFolder(){document.getElementById('folderMenu').classList.toggle('show');}
+        document.addEventListener('click',e=>{
+            if(!e.target.closest('#folderBtn')&&!e.target.closest('.folder-dropdown'))document.getElementById('folderMenu').classList.remove('show');
+        });
+        document.getElementById('input').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}});
+        document.getElementById('input').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,200)+'px';});
+        function saveChatHistory(){ // 保存当前模式的聊天记录
+            // 只有当页面上有聊天消息时才保存，避免覆盖原有记录
+            const messages = document.querySelectorAll('.message');
+            if(messages.length > 0){
+            chatHistory[mode]=[];
+                messages.forEach(m=>{
+                const isAssistant=m.classList.contains('assistant');
+                const content=m.querySelector('.content').innerHTML;
+                chatHistory[mode].push({type:isAssistant?'assistant':'user',content:content});
+            });
+            }
+        }
+        function loadChatHistory(){ // 加载指定模式的聊天记录
+            const msgContainer=document.getElementById('messages');
+            const inputArea=document.getElementById('inputArea');
+            
+            // 清空内容
+            msgContainer.innerHTML='';
+            
+            if(chatHistory[mode].length===0){ // 如果没有历史记录
+                isFirstMsg=true; // 重置为初始状态
+                msgContainer.classList.add('empty');
+                msgContainer.innerHTML=`<div class="welcome-message" id="welcomeText">${welcomeMsg[mode]}</div>`; // 显示问候语
+                inputArea.classList.add('centered');
+            }else{
+                isFirstMsg=false;
+                msgContainer.classList.remove('empty');
+                inputArea.classList.remove('centered');
+                chatHistory[mode].forEach(m=>addMsgDirect(m.type,m.content));
+                // 滚动到底部
+                setTimeout(()=>{const lastMsg=msgContainer.querySelector('.message:last-child');if(lastMsg)lastMsg.scrollIntoView({behavior:'smooth'});},100);
+            }
+        }
+        function addMsgDirect(type,content){ // 直接添加消息（用于恢复历史）
+            const msg=document.createElement('div');
+            msg.className='message'+(type==='assistant'?' assistant':'');
+            if(type==='assistant'){
+                msg.innerHTML=`<div class="message-wrapper"><div class="message-inner"><div class="avatar bot"><i class="bi bi-robot"></i></div><div class="content">${content}</div></div></div>`;
+            }else{
+                msg.innerHTML=`<div class="message-inner"><div class="content">${content}</div><div class="avatar user"><i class="bi bi-person-fill"></i></div></div>`;
+            }
+            document.getElementById('messages').appendChild(msg);
+            if(type==='assistant'){
+                const contentDiv=msg.querySelector('.content');
+                // 只有当KaTeX库加载完成后才进行数学公式渲染
+                if(typeof renderMathInElement !== 'undefined'){
+                    try{
+                        renderMathInElement(contentDiv,{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],throwOnError:false});
+                    }catch(e){
+                        console.warn('KaTeX渲染失败:', e);
+                    }
+                }
+            }
+        }
+        function addMsg(type,content){ // 添加新消息并格式化
+            addMsgDirect(type,formatContent(content));
+            document.querySelector('.message:last-child').scrollIntoView({behavior:'smooth'});
+        }
+        function formatContent(c){
+            if(typeof c==='object'){
+                if(c.success===false)return`<div class="error">${c.message}</div>`;
+                if(c.data&&c.data.length>0){
+                    let h='<div class="table-wrapper"><table class="table"><thead><tr>';
+                    Object.keys(c.data[0]).forEach(k=>h+=`<th>${k}</th>`);
+                    h+='</tr></thead><tbody>';
+                    c.data.forEach(r=>{h+='<tr>';Object.values(r).forEach(v=>h+=`<td>${v||'N/A'}</td>`);h+='</tr>';});
+                    h+=`</tbody></table></div><button class="download-btn" onclick="download()"><i class="bi bi-download"></i> 下载数据</button>`;
+                    return h;
+                }
+                if(c.output){
+                    if(typeof marked !== 'undefined' && marked.parse){
+                        return marked.parse(c.output);
+                    }else{
+                        return c.output.replace(/\n/g, '<br>');
+                    }
+                }
+                return JSON.stringify(c);
+            }
+            // 对于字符串内容，使用marked解析markdown，如果marked未加载则使用简单的文本处理
+            if(typeof marked !== 'undefined' && marked.parse){
+                return marked.parse(c);
+            }else{
+                // marked未加载时的降级处理：简单的文本转HTML
+                return String(c).replace(/\n/g, '<br>');
+            }
+        }
+        async function send(){
+            const input=document.getElementById('input'),msg=input.value.trim();
+            if(!msg)return;
+            if(_taskRunning)return;
+            if(isFirstMsg){ // 第一次发送消息，切换布局
+                isFirstMsg=false;
+                const msgContainer=document.getElementById('messages');
+                msgContainer.innerHTML=''; // 清空问候语
+                msgContainer.classList.remove('empty');
+                document.getElementById('inputArea').classList.remove('centered');
+            }
+            addMsg('user',msg);
+            input.value='';input.style.height='auto';
+            document.getElementById('loading').style.display='block';
+            _taskRunning=true;
+            try{
+                let res;
+                {
+                    if(!currentFolder)throw new Error('请先选择文件夹');
+                    const r=await fetch('/answer_question',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:msg,folder:currentFolder})});
+                    const d=await r.json();
+                    res=d.success&&d.data&&d.data.length>0?d.data[0].answer:'抱歉，无法回答您的问题';
+                }
+                addMsg('assistant',res);
+            }catch(e){addMsg('assistant',`错误：${e.message}`);}
+            finally{
+                _taskRunning=false;
+                document.getElementById('loading').style.display='none';
+                saveChatHistory();
+                saveCurrentChat();
+                updateChatList();
+            }
+        }
+        async function download(){
+            if(!data.length)return;
+            const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:data})});
+            if(r.ok){const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='data.csv';a.click();URL.revokeObjectURL(u);}
+        }
+        function updateFolderDisplay(folder){
+            const el=document.getElementById('folderBtnText');
+            if(!el)return;
+            el.textContent=folder||'未加载文件夹';
+            el.style.color='#2d333a';
+        }
+        function selectFolder(folder){
+            currentFolder=folder;
+            updateFolderDisplay(folder);
+            document.getElementById('folderBtn').title=`当前文件夹: ${folder}`;
+            document.getElementById('folderMenu').classList.remove('show'); // 关闭下拉列表
+            loadDocuments(folder); // 异步加载文档并给出反馈
+        }
+        async function loadDocuments(folder){
+            if(!folder){
+                currentFolder=''; folderDocCount=0;
+                return;
+            }
+            if(_taskRunning)return;
+            _taskRunning=true;
+            try{
+                if(isFirstMsg){
+                    isFirstMsg=false;
+                    const msgContainer=document.getElementById('messages');
+                    msgContainer.innerHTML='';
+                    msgContainer.classList.remove('empty');
+                    document.getElementById('inputArea').classList.remove('centered');
+                }
+                const loadingMsg=`正在加载文件夹「${folder}」...`;
+                addMsg('assistant',loadingMsg);
+                const r=await fetch('/load_documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder:folder})});
+                const d=await r.json();
+                if(d.success){
+                    folderDocCount=d.doc_count||0;
+                    addMsg('assistant',`✅ 成功加载文件夹「${folder}」，共 ${folderDocCount} 篇文献。`);
+                }else{
+                    addMsg('assistant',`❌ 加载文件夹「${folder}」失败：${d.message}`);
+                }
+            }catch(e){
+                addMsg('assistant',`❌ 加载文件夹「${folder}」出错：${e.message}`);
+            }finally{
+                _taskRunning=false;
+            }
+        }
+        async function loadFolders(){
+            try{
+                const r=await fetch('/get_folders');
+                const d=await r.json();
+                if(d.success&&d.folders&&d.folders.length>0){
+                    const menu=document.getElementById('folderMenu');
+                    menu.innerHTML='';
+                    d.folders.forEach(item=>{
+                        const f=item.name||item;  // 兼容新{name,doc_count}和旧字符串格式
+                        const el=document.createElement('div');
+                        el.className='folder-dropdown-item';
+                        el.textContent=f;
+                        el.onclick=(e)=>{e.stopPropagation();selectFolder(f);};
+                        menu.appendChild(el);
+                    });
+                }
+            }catch(e){console.error('Error loading folders:',e);}
+        }
+        loadFolders();
+        // 新对话功能
+        function newChat(){
+            // 先保存当前对话，再重置状态
+            saveChatHistory();
+            saveCurrentChat();
+
+            currentChatId=null;
+            chatHistory={question:[]};
+            mode='question';
+            isFirstMsg=true;
+            currentFolder='';
+            folderDocCount=0;
+            updateFolderDisplay('');
+
+            // 直接重置 UI，不经过 selectAppMode（避免 saveChatHistory 把旧 DOM 还原）
+            const msgContainer=document.getElementById('messages');
+            const inputArea=document.getElementById('inputArea');
+            const input=document.getElementById('input');
+
+            msgContainer.innerHTML=`<div class="welcome-message" id="welcomeText">${welcomeMsg['question']}</div>`;
+            msgContainer.classList.add('empty');
+            msgContainer.style.height='';
+            msgContainer.style.padding='';
+            msgContainer.style.overflow='';
+            inputArea.style.display='';
+            inputArea.classList.add('centered');
+            input.value='';
+            input.style.height='auto';
+
+            updateButtonsVisibility();
+            updateChatList();
+            loadFolders();
+        }
+        // 保存当前对话到allChats
+        function saveCurrentChat(){
+            // 检查当前模式是否有内容
+            const hasContent=chatHistory[mode]&&chatHistory[mode].length>0;
+            if(currentChatId===null&&!hasContent)return; // 如果是新建且空对话不保存
+            
+            // 查找第一条用户消息作为标题
+            let firstMsg='新对话';
+            let firstUserMsg=chatHistory[mode]?chatHistory[mode].find(m=>m.type==='user'):null;
+            
+            if(firstUserMsg){
+                const temp=document.createElement('div');temp.innerHTML=firstUserMsg.content;firstMsg=temp.textContent||temp.innerText||'新对话'; // 提取纯文本
+            }
+            const title=firstMsg.length>20?firstMsg.substring(0,20)+'...':firstMsg; // 截断标题
+            
+            if(currentChatId!==null){ // 更新现有对话
+                const idx=allChats.findIndex(c=>c.id===currentChatId);
+                if(idx!==-1){allChats[idx]={id:currentChatId,title:title,mode:mode,history:chatHistory[mode].slice(),timestamp:Date.now()};}
+            }else if(hasContent){ // 新建对话
+                currentChatId=Date.now();
+                allChats.unshift({id:currentChatId,title:title,mode:mode,history:chatHistory[mode].slice(),timestamp:currentChatId});
+            }
+            saveChatsToDB(); // 持久化到localStorage
+        }
+        // 从localStorage加载和保存
+        function loadChatsFromDB(){
+            try{const saved=localStorage.getItem('allChats');if(saved)allChats=JSON.parse(saved);}catch(e){console.error('Load chats error:',e);}
+        }
+        function saveChatsToDB(){
+            try{localStorage.setItem('allChats',JSON.stringify(allChats));}catch(e){console.error('Save chats error:',e);}
+        }
+        // 更新聊天历史列表
+        function updateChatList(){
+            const list=document.getElementById('chatHistoryList');
+            list.innerHTML='';
+            if(allChats.length===0){list.innerHTML='<div style="padding:12px;text-align:center;color:#9ca3af;font-size:12px;">暂无聊天记录</div>';return;}
+            const modeIcons={question:'❓'}; // 模式图标
+            allChats.forEach(chat=>{
+                const item=document.createElement('div');
+                item.className='chat-item'+(chat.id===currentChatId?' active':'');
+                const icon=modeIcons[chat.mode]||'💬';
+                item.innerHTML=`<div class="chat-item-text" title="${chat.title}"><span style="margin-right:6px;">${icon}</span>${chat.title}</div><button class="delete-chat-btn" onclick="deleteChat(${chat.id},event)"><i class="bi bi-trash"></i></button>`;
+                item.onclick=()=>guardNavigate(()=>loadChat(chat.id));
+                list.appendChild(item);
+            });
+        }
+        // 加载指定对话
+        function loadChat(chatId){
+            const chat=allChats.find(c=>c.id===chatId);
+            if(!chat)return;
+            
+            // 先保存当前对话
+            saveChatHistory();
+            saveCurrentChat();
+            
+            // 切换到目标对话
+            currentChatId=chatId;
+            mode=chat.mode;
+            
+            // 只更新目标模式的聊天历史，不清空其他模式
+            chatHistory[mode]=chat.history.slice();
+            
+            // 恢复所有页面状态
+            const msgContainer=document.getElementById('messages');
+            const inputArea=document.getElementById('inputArea');
+            
+            // 恢复输入框显示和消息区域样式
+            inputArea.style.display=''; 
+            inputArea.classList.remove('centered');
+            msgContainer.style.height='';
+            msgContainer.style.padding='';
+            msgContainer.style.overflow='';
+            msgContainer.classList.remove('empty');
+            msgContainer.innerHTML='';
+            
+            document.getElementById('input').placeholder='';
+            
+            // 更新按钮显示状态
+            updateButtonsVisibility();
+            
+            // 渲染聊天内容
+            if(chatHistory[mode]&&chatHistory[mode].length>0){
+                isFirstMsg=false;
+                msgContainer.classList.remove('empty');
+                inputArea.classList.remove('centered');
+                chatHistory[mode].forEach(m=>addMsgDirect(m.type,m.content));
+                setTimeout(()=>{const lastMsg=msgContainer.querySelector('.message:last-child');if(lastMsg)lastMsg.scrollIntoView({behavior:'smooth'});},100);
+            }else{
+                isFirstMsg=true;
+                msgContainer.classList.add('empty');
+                msgContainer.innerHTML=`<div class="welcome-message" id="welcomeText">${welcomeMsg[mode]}</div>`;
+                inputArea.classList.add('centered');
+            }
+            
+            // 更新聊天列表高亮
+            updateChatList();
+        }
+        // 删除对话
+        function deleteChat(chatId,e){
+            e.stopPropagation(); // 阻止触发loadChat
+            if(!confirm('确定删除这条对话记录吗？'))return;
+            allChats=allChats.filter(c=>c.id!==chatId);
+            saveChatsToDB();
+            if(currentChatId===chatId)newChat(); // 如果删除的是当前对话，新建对话
+            else updateChatList();
+        }
+        // 页面加载时默认进入问答界面
+        loadChatsFromDB();
+        updateChatList();
+        selectAppMode('question');
+        
+        // ============ 数据提取面板 ============
+        let _extractionData = [];
+        let _currentRecordId = null;
+        let _exCurrentPage = 1;
+        const EX_PAGE_SIZE = 50;
+
+        function exRenderTable(container){
+            if(!container)container=document.getElementById('exResults');
+            if(!container||!_extractionData.length)return;
+            const total=_extractionData.length;
+            const totalPages=Math.ceil(total/EX_PAGE_SIZE);
+            const page=Math.min(_exCurrentPage,totalPages);
+            const start=(page-1)*EX_PAGE_SIZE;
+            const end=Math.min(start+EX_PAGE_SIZE,total);
+            const pageData=_extractionData.slice(start,end);
+            const cols=Object.keys(_extractionData[0]);
+
+            let html='<div style="display:flex;flex-direction:column;height:100%;">';
+            html+='<div style="flex:1;overflow:auto;border-radius:12px;">';
+            html+='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+            html+='<thead style="position:sticky;top:0;z-index:1;"><tr>';
+            cols.forEach(c=>html+=`<th style="padding:10px 12px;text-align:left;background:#f7f7f8;border-bottom:2px solid #ececf1;font-weight:600;color:#2d333a;white-space:nowrap;">${c}</th>`);
+            html+='</tr></thead><tbody>';
+            pageData.forEach((row,i)=>{
+                html+=`<tr style="background:${i%2===0?'#fff':'#f9fafb'};">`;
+                cols.forEach(c=>html+=`<td style="padding:8px 12px;border-bottom:1px solid #ececf1;color:#374151;word-break:break-word;max-width:240px;">${row[c]||'N/A'}</td>`);
+                html+='</tr>';
+            });
+            html+='</tbody></table></div>';
+
+            if(totalPages>1){
+                html+='<div style="padding:10px 0;text-align:center;flex-shrink:0;border-top:1px solid #ececf1;margin-top:8px;">';
+                html+=`<span style="font-size:12px;color:#6e6e80;margin-right:12px;">共 ${total} 条，第 ${page}/${totalPages} 页</span>`;
+                if(page>1) html+=`<button onclick="_exCurrentPage=${page-1};exRenderTable()" style="padding:4px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;margin:0 3px;">上一页</button>`;
+                if(page<totalPages) html+=`<button onclick="_exCurrentPage=${page+1};exRenderTable()" style="padding:4px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;margin:0 3px;">下一页</button>`;
+                html+='</div>';
+            }
+            html+='</div>';
+            container.innerHTML=html;
+        }
+
+        async function showExtractionPanel(){
+            document.getElementById('inputArea').style.display='none';
+            const mc=document.getElementById('messages');
+            mc.classList.remove('empty');
+            mc.style.height='calc(100vh - 52px)';
+            mc.style.padding='0';
+            mc.style.overflow='hidden';
+
+            mc.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">数据提取</h2>
+                    <button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;">
+                        <i class="bi bi-grid-3x3-gap"></i> 返回管理后台
+                    </button>
+                </div>
+                <div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>
+                <div id="exStatus" style="display:none;padding:10px 16px;border-radius:8px;margin-bottom:16px;color:#fff;font-size:14px;"></div>
+                <div style="display:grid;grid-template-columns:280px 1fr;gap:20px;flex:1;min-height:0;align-items:start;">
+
+                    <!-- 左侧配置面板 -->
+                    <div style="display:flex;flex-direction:column;gap:16px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:20px;">
+                        <div style="font-size:15px;font-weight:600;color:#2d333a;">提取配置</div>
+
+                        <div>
+                            <div style="font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">文件夹</div>
+                            <div style="display:flex;gap:6px;">
+                                <select id="exFolderSelect" style="flex:1;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;color:#2d333a;">
+                                    <option value="">选择文件夹...</option>
+                                </select>
+                                <button onclick="exLoadFolders()" title="刷新" style="padding:8px 10px;background:#fff;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;color:#6e6e80;">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
+                            <div id="exFolderInfo" style="font-size:11px;color:#9ca3af;margin-top:4px;"></div>
+                        </div>
+
+                        <div>
+                            <div style="font-size:13px;font-weight:500;color:#374151;margin-bottom:6px;">提示词</div>
+                            <div style="display:flex;gap:6px;">
+                                <select id="exPromptSelect" style="flex:1;padding:8px 10px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:13px;color:#2d333a;">
+                                    <option value="">选择提示词...</option>
+                                </select>
+                                <button onclick="exLoadPrompts()" title="刷新" style="padding:8px 10px;background:#fff;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;color:#6e6e80;">
+                                    <i class="bi bi-arrow-clockwise"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button id="exStartBtn" onclick="startExtraction()" style="padding:12px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .2s;" onmouseover="this.style.background='#1a1f24'" onmouseout="this.style.background='#2d333a'">
+                            <i class="bi bi-play-fill"></i> 开始提取
+                        </button>
+
+                        <div id="exProgress" style="display:none;">
+                            <div style="font-size:12px;color:#6e6e80;margin-bottom:6px;">正在提取...</div>
+                            <div style="background:#e5e7eb;border-radius:4px;height:4px;overflow:hidden;">
+                                <div style="height:100%;background:#2d333a;width:100%;animation:progressPulse 1.5s ease-in-out infinite;"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右侧结果面板 -->
+                    <div style="display:flex;flex-direction:column;gap:12px;min-height:400px;">
+                        <div style="display:flex;align-items:center;justify-content:space-between;">
+                            <div style="font-size:15px;font-weight:600;color:#2d333a;">提取结果</div>
+                            <div style="display:flex;gap:8px;">
+                                <button id="exSaveBtn" onclick="exShowSaveDialog()" style="display:none;padding:8px 16px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:13px;align-items:center;gap:6px;" onmouseover="this.style.background='#1a1f24'" onmouseout="this.style.background='#2d333a'">
+                                    <i class="bi bi-database-add"></i> 保存到数据库
+                                </button>
+                                <button id="exDownloadBtn" onclick="exDownload()" style="display:none;padding:8px 16px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#2d333a;display:none;align-items:center;gap:6px;" onmouseover="this.style.background='#f7f7f8'" onmouseout="this.style.background='#fff'">
+                                    <i class="bi bi-download"></i> 下载 CSV
+                                </button>
+                            </div>
+                        </div>
+                        <div id="exResults" style="flex:1;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;display:flex;align-items:center;justify-content:center;min-height:320px;">
+                            <div style="text-align:center;color:#9ca3af;">
+                                <i class="bi bi-table" style="font-size:40px;margin-bottom:12px;display:block;"></i>
+                                <div style="font-size:14px;">选择文件夹和提示词后点击"开始提取"</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>`;
+
+            await exLoadFolders();
+            await exLoadPrompts();
+        }
+
+        async function exLoadFolders(){
+            try{
+                const r=await fetch('/get_folders');
+                const d=await r.json();
+                const sel=document.getElementById('exFolderSelect');
+                if(!sel)return;
+                const cur=sel.value;
+                sel.innerHTML='<option value="">选择文件夹...</option>';
+                if(d.success)d.folders.forEach(f=>{
+                    const o=document.createElement('option');
+                    o.value=f;o.textContent=f;
+                    sel.appendChild(o);
+                });
+                sel.value=cur;
+                sel.onchange=async function(){
+                    const info=document.getElementById('exFolderInfo');
+                    if(!this.value){if(info)info.textContent='';return;}
+                    const r2=await fetch('/load_documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder:this.value})});
+                    const d2=await r2.json();
+                    if(info)info.textContent=d2.success?`${d2.doc_count} 篇文献`:(d2.message||'');
+                };
+            }catch(e){console.error(e);}
+        }
+
+        async function exLoadPrompts(){
+            try{
+                const r=await fetch('/prompts');
+                const d=await r.json();
+                const sel=document.getElementById('exPromptSelect');
+                if(!sel)return;
+                const cur=sel.value;
+                sel.innerHTML='<option value="">选择提示词...</option>';
+                if(d.success)d.prompts.forEach(p=>{
+                    const o=document.createElement('option');
+                    o.value=p.id;o.textContent=p.name;
+                    sel.appendChild(o);
+                });
+                sel.value=cur;
+            }catch(e){console.error(e);}
+        }
+
+        async function startExtraction(){
+            const folder=document.getElementById('exFolderSelect')?.value;
+            const promptId=document.getElementById('exPromptSelect')?.value;
+            if(!folder){exShowStatus('请先选择文件夹','#ef4444');return;}
+            if(!promptId){exShowStatus('请先选择提示词','#ef4444');return;}
+            if(_taskRunning){exShowStatus('有任务正在运行，请等待完成','#f59e0b');return;}
+
+            const btn=document.getElementById('exStartBtn');
+            const progress=document.getElementById('exProgress');
+            const results=document.getElementById('exResults');
+            const dlBtn=document.getElementById('exDownloadBtn');
+
+            _taskRunning=true;
+            btn.disabled=true;btn.style.opacity='0.6';
+            progress.style.display='block';
+            dlBtn.style.display='none';
+            results.innerHTML='<div style="text-align:center;color:#6e6e80;padding:40px;"><i class="bi bi-arrow-repeat" style="font-size:36px;display:block;margin-bottom:12px;animation:spin 1s linear infinite;"></i><div style="font-size:14px;">正在提取数据，请耐心等待...</div></div>';
+            exShowStatus('正在提取，请勿关闭页面...','#3b82f6');
+
+            try{
+                const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({folder,prompt_id:promptId})});
+                const d=await r.json();
+
+                if(d.success&&d.record_id){
+                    _currentRecordId=d.record_id;
+                    _extractionData=[];
+                    exShowStatus(`✅ 提取完成，共 ${d.row_count} 条数据（已自动保存）`,'#10b981');
+                    dlBtn.style.display='flex';
+                    const saveBtn=document.getElementById('exSaveBtn');
+                    if(saveBtn)saveBtn.style.display='none';
+                    results.innerHTML=`<div style="text-align:center;padding:40px;">
+                        <i class="bi bi-check-circle" style="font-size:48px;color:#10b981;display:block;margin-bottom:16px;"></i>
+                        <div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:8px;">提取完成，共 ${d.row_count} 条数据</div>
+                        <div style="font-size:13px;color:#6e6e80;margin-bottom:20px;">记录已自动保存为「${d.name||''}」</div>
+                        <div style="display:flex;gap:10px;justify-content:center;">
+                            <button onclick="erViewRecord('${d.record_id}')" style="padding:10px 20px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;display:flex;align-items:center;gap:6px;"><i class="bi bi-table"></i> 查看记录</button>
+                            <button onclick="exDownload()" style="padding:10px 20px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;color:#2d333a;display:flex;align-items:center;gap:6px;"><i class="bi bi-download"></i> 下载 CSV</button>
+                        </div>
+                    </div>`;
+                } else if(d.success){
+                    _extractionData=[];
+                    _currentRecordId=null;
+                    results.innerHTML='<div style="text-align:center;color:#9ca3af;padding:40px;"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:12px;"></i><div style="font-size:14px;">未提取到数据</div></div>';
+                    exShowStatus('提取完成，未找到符合条件的数据','#f59e0b');
+                } else {
+                    results.innerHTML=`<div style="text-align:center;color:#ef4444;padding:40px;"><i class="bi bi-exclamation-circle" style="font-size:36px;display:block;margin-bottom:12px;"></i><div style="font-size:14px;">${d.message||'提取失败'}</div></div>`;
+                    exShowStatus(d.message||'提取失败','#ef4444');
+                }
+            }catch(e){
+                results.innerHTML=`<div style="text-align:center;color:#ef4444;padding:40px;"><i class="bi bi-wifi-off" style="font-size:36px;display:block;margin-bottom:12px;"></i><div style="font-size:14px;">请求失败: ${e.message}</div></div>`;
+                exShowStatus('请求失败: '+e.message,'#ef4444');
+            }finally{
+                _taskRunning=false;
+                btn.disabled=false;btn.style.opacity='1';
+                progress.style.display='none';
+            }
+        }
+
+        async function exDownload(){
+            if(_currentRecordId){
+                const r=await fetch(`/extraction_records/${_currentRecordId}/download`);
+                if(r.ok){const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='extraction_data.csv';a.click();URL.revokeObjectURL(u);}
+                return;
+            }
+            if(!_extractionData.length)return;
+            const r=await fetch('/download',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({data:_extractionData})});
+            if(r.ok){const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download='extraction_data.csv';a.click();URL.revokeObjectURL(u);}
+        }
+
+        function exShowStatus(msg,color){
+            const el=document.getElementById('exStatus');if(!el)return;
+            el.textContent=msg;el.style.background=color;el.style.display='block';
+            if(color==='#10b981'||color==='#ef4444'||color==='#f59e0b')
+                setTimeout(()=>{if(el)el.style.display='none';},5000);
+        }
+
+        function exShowSaveDialog(){
+            if(_currentRecordId){exShowStatus('数据已自动保存，请在「数据提取记录」中查看','#10b981');return;}
+            if(!_extractionData.length){exShowStatus('没有可保存的数据','#ef4444');return;}
+            const folder=document.getElementById('exFolderSelect')?.value||'';
+            const promptSel=document.getElementById('exPromptSelect');
+            const promptName=promptSel?.options[promptSel.selectedIndex]?.text||'';
+            const defaultName=`${folder} - ${promptName} (${new Date().toLocaleDateString('zh-CN')})`;
+
+            const overlay=document.createElement('div');
+            overlay.id='exSaveOverlay';
+            overlay.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.4);z-index:9999;display:flex;align-items:center;justify-content:center;';
+            overlay.innerHTML=`
+                <div style="background:#fff;border-radius:16px;padding:28px;width:420px;box-shadow:0 20px 60px rgba(0,0,0,0.15);">
+                    <div style="font-size:18px;font-weight:600;color:#2d333a;margin-bottom:16px;">保存提取结果</div>
+                    <div style="font-size:13px;color:#6e6e80;margin-bottom:12px;">共 ${_extractionData.length} 条数据，来自文件夹「${folder}」</div>
+                    <input id="exSaveName" value="${defaultName}" placeholder="输入记录名称" style="width:100%;padding:10px 14px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;box-sizing:border-box;margin-bottom:16px;">
+                    <div style="display:flex;gap:10px;justify-content:flex-end;">
+                        <button onclick="document.getElementById('exSaveOverlay').remove()" style="padding:8px 20px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;color:#374151;">取消</button>
+                        <button onclick="exDoSave()" style="padding:8px 20px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;">保存</button>
+                    </div>
+                </div>`;
+            document.body.appendChild(overlay);
+            setTimeout(()=>document.getElementById('exSaveName')?.select(),100);
+        }
+
+        async function exDoSave(){
+            const nameInput=document.getElementById('exSaveName');
+            const name=(nameInput?.value||'').trim();
+            if(!name){exShowStatus('请输入记录名称','#ef4444');return;}
+            const folder=document.getElementById('exFolderSelect')?.value||'';
+            const promptSel=document.getElementById('exPromptSelect');
+            const promptName=promptSel?.options[promptSel.selectedIndex]?.text||'';
+
+            const overlay=document.getElementById('exSaveOverlay');
+            if(overlay)overlay.remove();
+
+            try{
+                const r=await fetch('/extraction_records',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify({name,folder,prompt_name:promptName,data:_extractionData})
+                });
+                const d=await r.json();
+                if(d.success){
+                    exShowStatus(`✅ 已保存「${name}」，共 ${_extractionData.length} 条数据`,'#10b981');
+                }else{
+                    exShowStatus(d.message||'保存失败','#ef4444');
+                }
+            }catch(e){
+                exShowStatus('保存失败: '+e.message,'#ef4444');
+            }
+        }
+
+        // 提示词管理界面
+        let _editingPromptId=null;
+        async function showPromptManager(){
+            document.getElementById('inputArea').style.display='none';
+            const mc=document.getElementById('messages');
+            mc.classList.remove('empty');mc.style.height='calc(100vh - 52px)';mc.style.padding='0';mc.style.overflow='hidden';
+            mc.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;" id="pmRoot">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">提示词管理</h2>
+                    <button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;">
+                        <i class="bi bi-grid-3x3-gap"></i> 返回管理后台
+                    </button>
+                </div>
+                <div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>
+                <div id="pmMsg" style="display:none;padding:10px 16px;border-radius:8px;margin-bottom:16px;color:#fff;"></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;flex:1;min-height:0;">
+                  <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div style="font-size:16px;font-weight:600;color:#2d333a;">已有提示词</div>
+                    <div id="pmList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+                    <button onclick="pmNewPrompt()" style="padding:10px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;"><i class="bi bi-plus-lg"></i> 新建提示词</button>
+                  </div>
+                  <div id="pmEditor" style="display:none;flex-direction:column;gap:12px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:16px;">
+                    <div style="font-size:15px;font-weight:600;color:#2d333a;" id="pmEditorTitle">新建提示词</div>
+                    <input id="pmName" placeholder="提示词名称（必填）" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;">
+                    <input id="pmDesc" placeholder="简短描述（选填）" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:14px;">
+
+                    <!-- 快速模板区 -->
+                    <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;">
+                      <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px;">⚡ 快速生成模板</div>
+                      <div style="font-size:12px;color:#6e6e80;margin-bottom:8px;">输入想要提取的列名（英文，用逗号分隔），自动生成提示词</div>
+                      <div style="display:flex;gap:8px;align-items:center;">
+                        <input id="pmColumns" placeholder="例如: ionic_conductivity, composition, synthesis_method, references" style="flex:1;padding:7px 10px;border:1px solid #d1d5db;border-radius:6px;font-size:12px;font-family:monospace;">
+                        <button onclick="pmFillTemplate()" style="padding:7px 14px;background:#3b82f6;color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:12px;white-space:nowrap;">填入模板</button>
+                      </div>
+                    </div>
+
+                    <div style="font-size:12px;color:#6e6e80;">只需填写提取指令，论文正文会自动追加到提示词末尾</div>
+                    <textarea id="pmContent" placeholder="提示词内容（必填）" rows="12" style="padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;resize:vertical;font-family:monospace;"></textarea>
+                    <div style="display:flex;gap:8px;">
+                      <button onclick="pmSave()" style="flex:1;padding:10px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;">保存</button>
+                      <button onclick="pmCancelEdit()" style="padding:10px 16px;background:#e5e7eb;color:#2d333a;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;font-size:14px;">取消</button>
+                    </div>
+                  </div>
+                </div>
+            </div>`;
+            await pmRefreshList();
+        }
+        async function pmRefreshList(){
+            const r=await fetch('/prompts');const d=await r.json();
+            const list=document.getElementById('pmList');if(!list)return;
+            if(!d.prompts||!d.prompts.length){list.innerHTML='<div style="color:#9ca3af;font-size:14px;padding:12px;text-align:center;">暂无提示词</div>';return;}
+            list.innerHTML=d.prompts.map(p=>`
+                <div style="background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;display:flex;justify-content:space-between;align-items:center;">
+                  <div style="flex:1;min-width:0;">
+                    <div style="font-weight:600;font-size:14px;color:#2d333a;margin-bottom:2px;">${p.name}</div>
+                    <div style="font-size:12px;color:#9ca3af;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${p.description||'无描述'}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;margin-left:8px;">
+                    <button onclick="pmEdit('${p.id}')" style="padding:4px 10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;font-size:12px;">编辑</button>
+                    <button onclick="pmDelete('${p.id}')" style="padding:4px 10px;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;cursor:pointer;font-size:12px;color:#dc2626;">删除</button>
+                  </div>
+                </div>`).join('');
+        }
+        function pmNewPrompt(){
+            _editingPromptId=null;
+            document.getElementById('pmEditorTitle').textContent='新建提示词';
+            document.getElementById('pmName').value='';
+            document.getElementById('pmDesc').value='';
+            document.getElementById('pmContent').value='';
+            document.getElementById('pmColumns').value='';
+            document.getElementById('pmEditor').style.display='flex';
+        }
+        function pmFillTemplate(){
+            const raw=document.getElementById('pmColumns').value.trim();
+            if(!raw){pmShowMsg('请先输入列名','#ef4444');return;}
+            const cols=raw.split(',').map(c=>c.trim()).filter(Boolean);
+            if(!cols.length){pmShowMsg('列名格式不正确','#ef4444');return;}
+
+            // 生成 JSON 模板字段
+            const jsonFields=cols.map(c=>`    "${c}": "[extracted value]"`).join(',\n');
+            // 生成 MUST REQUIRED 字段说明
+            const requiredStr=cols.map(c=>`"${c}"`).join(', ');
+
+            const template=`**Data Extraction Instructions:**
+
+1. Extract all experimental data related to the topic in this paper.
+2. Capture precise numerical values, units, and measurement conditions.
+
+3. Your reply MUST follow this JSON template:
+\`\`\`json
+[
+  {
+${jsonFields}
+  }
+]
+\`\`\`
+
+4. Rules:
+- NEVER fabricate data. Only extract what is explicitly stated in the text.
+- Required fields: ${requiredStr}
+- Use "N/A" for any field not found in the text.
+- Each JSON object represents one experiment or data point.
+- Output ONLY the fields listed in the JSON template. Do NOT add any extra fields.
+- If no data is found, reply with an empty array \`[]\`.`;
+
+            document.getElementById('pmContent').value=template;
+            pmShowMsg('模板已填入，可以继续修改','#10b981');
+        }
+        async function pmEdit(id){
+            const r=await fetch(`/prompts/${id}`);const d=await r.json();
+            if(!d.success)return;
+            _editingPromptId=id;
+            document.getElementById('pmEditorTitle').textContent='编辑提示词';
+            document.getElementById('pmName').value=d.prompt.name;
+            document.getElementById('pmDesc').value=d.prompt.description||'';
+            document.getElementById('pmContent').value=d.prompt.content;
+            document.getElementById('pmEditor').style.display='flex';
+        }
+        async function pmSave(){
+            const name=document.getElementById('pmName').value.trim();
+            const content=document.getElementById('pmContent').value.trim();
+            const desc=document.getElementById('pmDesc').value.trim();
+            if(!name||!content){pmShowMsg('名称和内容不能为空','#ef4444');return;}
+            let r,d;
+            if(_editingPromptId){
+                r=await fetch(`/prompts/${_editingPromptId}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,content,description:desc})});
+            }else{
+                r=await fetch('/prompts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,content,description:desc})});
+            }
+            d=await r.json();
+            if(d.success){pmCancelEdit();await pmRefreshList();pmShowMsg('保存成功','#10b981');}
+            else pmShowMsg(d.message,'#ef4444');
+        }
+        async function pmDelete(id){
+            if(!confirm('确定删除此提示词？'))return;
+            const r=await fetch(`/prompts/${id}`,{method:'DELETE'});
+            const d=await r.json();
+            if(d.success){await pmRefreshList();pmShowMsg('已删除','#10b981');}
+        }
+        function pmCancelEdit(){_editingPromptId=null;document.getElementById('pmEditor').style.display='none';}
+        function pmShowMsg(msg,color){
+            const el=document.getElementById('pmMsg');if(!el)return;
+            el.textContent=msg;el.style.background=color;el.style.display='block';
+            setTimeout(()=>el.style.display='none',3000);
+        }
+
+        // 文献解析界面
+        function showPdfParser(){
+            document.getElementById('inputArea').style.display='none';
+            const msgContainer=document.getElementById('messages');
+            msgContainer.classList.remove('empty');
+            msgContainer.style.height='calc(100vh - 52px)';
+            msgContainer.style.padding='0';
+            msgContainer.style.overflow='hidden';
+
+            let html='<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;">';
+            html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">';
+            html+='<h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">文献解析</h2>';
+            html+='<button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;"><i class="bi bi-grid-3x3-gap"></i> 返回管理后台</button>';
+            html+='</div>';
+            html+='<div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>';
+
+            html+='<div id="parserStatus" style="display:none;padding:12px;border-radius:8px;margin-bottom:16px;color:#fff;"></div>';
+
+            html+='<div style="background:#fff;border:1px solid #d1d5db;border-radius:12px;padding:20px;margin-bottom:20px;">';
+            html+='<div style="font-size:18px;font-weight:600;margin-bottom:16px;color:#2d333a;display:flex;align-items:center;gap:8px;">';
+            html+='<i class="bi bi-file-earmark-pdf"></i>上传PDF文件</div>';
+            html+='<div id="parserUploadArea" style="border:2px dashed #d1d5db;border-radius:12px;padding:48px;text-align:center;cursor:pointer;background:#f9fafb;transition:all 0.3s;" onmouseover="this.style.borderColor=\'#3b82f6\';this.style.background=\'#eff6ff\'" onmouseout="this.style.borderColor=\'#d1d5db\';this.style.background=\'#f9fafb\'" onclick="document.getElementById(\'parserFileInput\').click()">';
+            html+='<i class="bi bi-file-earmark-pdf" style="font-size:48px;color:#3b82f6;margin-bottom:12px;"></i>';
+            html+='<div style="font-size:18px;margin-bottom:8px;color:#2d333a;">拖拽PDF文件到此处或点击上传</div>';
+            html+='<div style="color:#6b7280;font-size:14px;">支持单个或批量PDF，解析后自动下载TXT文件</div>';
+            html+='<input type="file" id="parserFileInput" multiple accept=".pdf" style="display:none;"></div>';
+            html+='<div id="parserLoading" style="display:none;text-align:center;padding:16px;color:#6b7280;margin-top:12px;">';
+            html+='<i class="bi bi-arrow-repeat" style="display:inline-block;animation:spin 1s linear infinite;margin-right:8px;"></i>正在解析PDF，请稍候...</div>';
+            html+='</div></div>';
+            msgContainer.innerHTML=html;
+
+            const area=document.getElementById('parserUploadArea');
+            const input=document.getElementById('parserFileInput');
+            area.addEventListener('dragover',e=>{e.preventDefault();area.style.borderColor='#3b82f6';area.style.background='#eff6ff';});
+            area.addEventListener('dragleave',e=>{e.preventDefault();area.style.borderColor='#d1d5db';area.style.background='#f9fafb';});
+            area.addEventListener('drop',e=>{e.preventDefault();area.style.borderColor='#d1d5db';area.style.background='#f9fafb';handleParsePdf(Array.from(e.dataTransfer.files));});
+            input.addEventListener('change',e=>handleParsePdf(Array.from(e.target.files)));
+        }
+
+        async function handleParsePdf(files){
+            const pdfs=files.filter(f=>f.name.toLowerCase().endsWith('.pdf'));
+            if(!pdfs.length){showParserStatus('请选择PDF文件','#ef4444');return;}
+            if(_taskRunning){showParserStatus('有任务正在运行，请等待完成','#f59e0b');return;}
+
+            _taskRunning=true;
+            showParserStatus(`正在解析 ${pdfs.length} 个PDF文件...`,'#3b82f6');
+            document.getElementById('parserLoading').style.display='block';
+
+            const formData=new FormData();
+            pdfs.forEach(f=>formData.append('files',f));
+
+            try{
+                const r=await fetch('/parse_pdf',{method:'POST',body:formData});
+                if(!r.ok){const d=await r.json();showParserStatus(d.message||'解析失败','#ef4444');return;}
+                const blob=await r.blob();
+                const url=URL.createObjectURL(blob);
+                const a=document.createElement('a');
+                a.href=url;
+                a.download=pdfs.length===1?pdfs[0].name.replace('.pdf','.txt').replace('.PDF','.txt'):'parsed_texts.zip';
+                a.click();
+                URL.revokeObjectURL(url);
+                showParserStatus(`✅ 解析完成！已下载 ${pdfs.length===1?'TXT文件':'ZIP压缩包'}`,'#10b981');
+            }catch(e){
+                showParserStatus('解析失败: '+e.message,'#ef4444');
+            }finally{
+                _taskRunning=false;
+                document.getElementById('parserLoading').style.display='none';
+                document.getElementById('parserFileInput').value='';
+            }
+        }
+
+        function showParserStatus(msg,color){
+            const el=document.getElementById('parserStatus');
+            if(!el)return;
+            el.textContent=msg;el.style.background=color;el.style.display='block';
+            if(color==='#10b981'||color==='#ef4444')setTimeout(()=>el.style.display='none',5000);
+        }
+
+        // ============ 数据提取记录查看器 ============
+
+        async function showExtractionRecords(){
+            document.getElementById('inputArea').style.display='none';
+            const mc=document.getElementById('messages');
+            mc.classList.remove('empty');
+            mc.style.height='calc(100vh - 52px)';mc.style.padding='0';mc.style.overflow='hidden';
+
+            mc.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;" id="erRoot">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">数据提取记录</h2>
+                    <button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;">
+                        <i class="bi bi-grid-3x3-gap"></i> 返回管理后台
+                    </button>
+                </div>
+                <div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>
+                <div id="erMsg" style="display:none;padding:10px 16px;border-radius:8px;margin-bottom:16px;color:#fff;font-size:14px;"></div>
+                <div id="erList" style="flex:1;min-height:0;"></div>
+            </div>`;
+
+            await erRefreshList();
+        }
+
+        async function erRefreshList(){
+            const container=document.getElementById('erList');
+            if(!container)return;
+            try{
+                const r=await fetch('/extraction_records');
+                const d=await r.json();
+                if(!d.success||!d.records||!d.records.length){
+                    container.innerHTML='<div style="text-align:center;color:#9ca3af;padding:60px 0;"><i class="bi bi-inbox" style="font-size:48px;display:block;margin-bottom:16px;"></i><div style="font-size:16px;">暂无保存的提取记录</div><div style="font-size:13px;margin-top:8px;">在数据提取完成后点击「保存到数据库」即可</div></div>';
+                    return;
+                }
+                let html='<div style="display:flex;flex-direction:column;gap:10px;">';
+                d.records.forEach(rec=>{
+                    html+=`<div style="background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;transition:all .15s;cursor:pointer;" onmouseover="this.style.borderColor='#3b82f6';this.style.boxShadow='0 2px 8px rgba(59,130,246,0.08)'" onmouseout="this.style.borderColor='#e5e7eb';this.style.boxShadow='none'" onclick="erViewRecord('${rec.id}')">
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:15px;font-weight:600;color:#2d333a;margin-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${rec.name}</div>
+                            <div style="display:flex;gap:16px;font-size:12px;color:#9ca3af;">
+                                <span><i class="bi bi-folder" style="margin-right:4px;"></i>${rec.folder||'-'}</span>
+                                <span><i class="bi bi-chat-square-text" style="margin-right:4px;"></i>${rec.prompt_name||'-'}</span>
+                                <span><i class="bi bi-table" style="margin-right:4px;"></i>${rec.row_count} 行 × ${rec.col_count} 列</span>
+                                <span><i class="bi bi-clock" style="margin-right:4px;"></i>${rec.created_at}</span>
+                            </div>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-left:16px;" onclick="event.stopPropagation()">
+                            <button onclick="erDownloadRecord('${rec.id}')" title="下载CSV" style="padding:6px 12px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;font-size:12px;color:#374151;display:flex;align-items:center;gap:4px;"><i class="bi bi-download"></i> 下载</button>
+                            <button onclick="erDeleteRecord('${rec.id}','${rec.name.replace(/'/g,"\\'")}')" title="删除" style="padding:6px 12px;background:#fee2e2;border:1px solid #fca5a5;border-radius:6px;cursor:pointer;font-size:12px;color:#dc2626;display:flex;align-items:center;gap:4px;"><i class="bi bi-trash"></i> 删除</button>
+                        </div>
+                    </div>`;
+                });
+                html+='</div>';
+                container.innerHTML=html;
+            }catch(e){
+                container.innerHTML=`<div style="text-align:center;color:#ef4444;padding:40px;">加载失败: ${e.message}</div>`;
+            }
+        }
+
+        async function erViewRecord(id,page=1){
+            const mc=document.getElementById('messages');
+            mc.innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;"><i class="bi bi-arrow-repeat" style="font-size:32px;color:#9ca3af;animation:spin 1s linear infinite;"></i></div>';
+
+            try{
+                const r=await fetch(`/extraction_records/${id}?page=${page}&per_page=20`);
+                const d=await r.json();
+                if(!d.success){mc.innerHTML=`<div style="padding:40px;text-align:center;color:#ef4444;">${d.message}</div>`;return;}
+
+                const rec=d.record;
+                const cols=rec.columns||[];
+
+                let html='<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;">';
+                // header
+                html+=`<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <div>
+                        <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px;">
+                            <button onclick="showExtractionRecords()" style="padding:4px 10px;background:#f3f4f6;border:1px solid #e5e7eb;border-radius:6px;cursor:pointer;font-size:12px;color:#374151;"><i class="bi bi-arrow-left"></i> 返回</button>
+                            <h2 style="margin:0;font-size:20px;font-weight:600;color:#2d333a;">${rec.name}</h2>
+                        </div>
+                        <div style="display:flex;gap:16px;font-size:12px;color:#9ca3af;margin-top:4px;">
+                            <span><i class="bi bi-folder" style="margin-right:4px;"></i>${rec.folder||'-'}</span>
+                            <span><i class="bi bi-chat-square-text" style="margin-right:4px;"></i>${rec.prompt_name||'-'}</span>
+                            <span><i class="bi bi-table" style="margin-right:4px;"></i>${rec.row_count} 行</span>
+                            <span><i class="bi bi-clock" style="margin-right:4px;"></i>${rec.created_at}</span>
+                        </div>
+                    </div>
+                    <button onclick="erDownloadRecord('${id}')" style="padding:8px 16px;background:#fff;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#2d333a;display:flex;align-items:center;gap:6px;" onmouseover="this.style.background='#f7f7f8'" onmouseout="this.style.background='#fff'">
+                        <i class="bi bi-download"></i> 下载 CSV
+                    </button>
+                </div>`;
+                html+='<div style="width:100%;height:1px;background:#ececf1;margin-bottom:16px;"></div>';
+
+                // table
+                if(d.data&&d.data.length>0){
+                    html+='<div style="flex:1;overflow:auto;border:1px solid #e5e7eb;border-radius:12px;min-height:0;">';
+                    html+='<table style="width:100%;border-collapse:collapse;font-size:12px;">';
+                    html+='<thead style="position:sticky;top:0;z-index:1;"><tr>';
+                    cols.forEach(c=>html+=`<th style="padding:10px 12px;text-align:left;background:#f7f7f8;border-bottom:2px solid #ececf1;font-weight:600;color:#2d333a;white-space:nowrap;">${c}</th>`);
+                    html+='</tr></thead><tbody>';
+                    d.data.forEach((row,i)=>{
+                        html+=`<tr style="background:${i%2===0?'#fff':'#f9fafb'};">`;
+                        cols.forEach(c=>html+=`<td style="padding:8px 12px;border-bottom:1px solid #ececf1;color:#374151;word-break:break-word;max-width:260px;">${row[c]||'N/A'}</td>`);
+                        html+='</tr>';
+                    });
+                    html+='</tbody></table></div>';
+
+                    // pagination
+                    if(d.total_pages>1){
+                        html+='<div style="padding:12px 0;text-align:center;flex-shrink:0;"><div style="display:inline-flex;gap:6px;align-items:center;">';
+                        if(d.page>1)html+=`<button onclick="erViewRecord('${id}',${d.page-1})" style="padding:5px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;">上一页</button>`;
+                        const ps=Math.max(1,d.page-2),pe=Math.min(d.total_pages,d.page+2);
+                        if(ps>1){html+=`<button onclick="erViewRecord('${id}',1)" style="padding:5px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;">1</button>`;if(ps>2)html+='<span style="color:#9ca3af;">...</span>';}
+                        for(let i=ps;i<=pe;i++)html+=`<button onclick="erViewRecord('${id}',${i})" style="padding:5px 10px;border:1px solid #ddd;background:${i===d.page?'#2d333a':'#fff'};color:${i===d.page?'#fff':'#2d333a'};border-radius:6px;cursor:pointer;font-size:12px;">${i}</button>`;
+                        if(pe<d.total_pages){if(pe<d.total_pages-1)html+='<span style="color:#9ca3af;">...</span>';html+=`<button onclick="erViewRecord('${id}',${d.total_pages})" style="padding:5px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;">${d.total_pages}</button>`;}
+                        if(d.page<d.total_pages)html+=`<button onclick="erViewRecord('${id}',${d.page+1})" style="padding:5px 10px;border:1px solid #ddd;background:#fff;border-radius:6px;cursor:pointer;font-size:12px;">下一页</button>`;
+                        html+=`</div><div style="margin-top:6px;color:#9ca3af;font-size:12px;">第 ${d.page}/${d.total_pages} 页</div></div>`;
+                    }
+                }else{
+                    html+='<div style="flex:1;display:flex;align-items:center;justify-content:center;color:#9ca3af;"><div style="text-align:center;"><i class="bi bi-inbox" style="font-size:36px;display:block;margin-bottom:8px;"></i>无数据</div></div>';
+                }
+                html+='</div>';
+                mc.innerHTML=html;
+            }catch(e){
+                mc.innerHTML=`<div style="padding:40px;text-align:center;color:#ef4444;">加载失败: ${e.message}</div>`;
+            }
+        }
+
+        async function erDownloadRecord(id){
+            try{
+                const r=await fetch(`/extraction_records/${id}/download`);
+                if(r.ok){
+                    const b=await r.blob(),u=URL.createObjectURL(b),a=document.createElement('a');
+                    a.href=u;a.download='extraction.csv';a.click();URL.revokeObjectURL(u);
+                }
+            }catch(e){console.error('Download error:',e);}
+        }
+
+        async function erDeleteRecord(id,name){
+            if(!confirm(`确定删除记录「${name}」？删除后无法恢复。`))return;
+            try{
+                const r=await fetch(`/extraction_records/${id}`,{method:'DELETE'});
+                const d=await r.json();
+                if(d.success){
+                    const msg=document.getElementById('erMsg');
+                    if(msg){msg.textContent='已删除';msg.style.background='#10b981';msg.style.display='block';setTimeout(()=>msg.style.display='none',3000);}
+                    await erRefreshList();
+                }
+            }catch(e){console.error('Delete error:',e);}
+        }
+
+        // ============ 系统设置 ============
+
+        async function showSettings(){
+            document.getElementById('inputArea').style.display='none';
+            const mc=document.getElementById('messages');
+            mc.classList.remove('empty');
+            mc.style.height='calc(100vh - 52px)';mc.style.padding='0';mc.style.overflow='hidden';
+
+            mc.innerHTML=`<div style="height:100%;display:flex;flex-direction:column;padding:24px;box-sizing:border-box;overflow-y:auto;">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+                    <h2 style="margin:0;font-size:24px;font-weight:600;color:#2d333a;">系统设置</h2>
+                    <button onclick="guardNavigate(showAppStore)" style="padding:6px 14px;background:#f7f7f8;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:13px;color:#6e6e80;display:flex;align-items:center;gap:6px;">
+                        <i class="bi bi-grid-3x3-gap"></i> 返回管理后台
+                    </button>
+                </div>
+                <div style="width:100%;height:1px;background:#ececf1;margin-bottom:24px;"></div>
+                <div id="settingsMsg" style="display:none;padding:10px 16px;border-radius:8px;margin-bottom:16px;color:#fff;font-size:14px;"></div>
+                <div id="settingsBody" style="display:flex;flex-direction:column;gap:20px;max-width:720px;">
+                    <div style="text-align:center;color:#9ca3af;padding:40px;"><i class="bi bi-arrow-repeat" style="font-size:28px;animation:spin 1s linear infinite;"></i></div>
+                </div>
+            </div>`;
+
+            try{
+                const r=await fetch('/settings');
+                const d=await r.json();
+                if(!d.success){settingsShowMsg(d.message||'加载失败','#ef4444');return;}
+                renderSettingsForm(d.settings);
+            }catch(e){
+                settingsShowMsg('加载设置失败: '+e.message,'#ef4444');
+            }
+        }
+
+        function renderSettingsForm(settings){
+            const groups={
+                qa:    {title:'问答系统',  icon:'bi-chat-dots',        items:[]},
+                extract:{title:'数据提取', icon:'bi-table',            items:[]},
+                embedding:{title:'Embedding 模型',icon:'bi-vector-pen',items:[]}
+            };
+            settings.forEach(s=>{if(groups[s.group])groups[s.group].items.push(s);});
+
+            const body=document.getElementById('settingsBody');
+            let html='';
+            for(const[gk,g] of Object.entries(groups)){
+                html+=`<div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:20px;">
+                    <div style="font-size:16px;font-weight:600;color:#2d333a;margin-bottom:16px;display:flex;align-items:center;gap:8px;">
+                        <i class="bi ${g.icon}"></i>${g.title}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:12px;">`;
+                g.items.forEach(item=>{
+                    const inputType=item.type==='password'?'password':item.type==='number'?'number':'text';
+                    html+=`<div style="display:flex;align-items:center;gap:12px;">
+                        <label style="min-width:80px;font-size:13px;font-weight:500;color:#374151;">${item.label}</label>
+                        <div style="flex:1;display:flex;gap:6px;">
+                            <input id="setting_${item.key}" type="${inputType}" value="${item.value}"
+                                style="flex:1;padding:8px 12px;border:1px solid #d1d5db;border-radius:8px;font-size:13px;font-family:monospace;background:#fff;color:#2d333a;">
+                            ${item.type==='password'?`<button onclick="toggleSettingPwd('${item.key}')" style="padding:8px 10px;background:#fff;border:1px solid #d1d5db;border-radius:8px;cursor:pointer;color:#6e6e80;" title="显示/隐藏"><i class="bi bi-eye"></i></button>`:''}
+                        </div>
+                    </div>`;
+                });
+                html+=`</div></div>`;
+            }
+            html+=`<div style="display:flex;gap:10px;">
+                <button onclick="saveSettings()" style="padding:10px 24px;background:#2d333a;color:#fff;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:500;display:flex;align-items:center;gap:6px;transition:background .2s;" onmouseover="this.style.background='#1a1f24'" onmouseout="this.style.background='#2d333a'">
+                    <i class="bi bi-check-lg"></i> 保存设置
+                </button>
+                <button onclick="resetSettings()" style="padding:10px 24px;background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;border-radius:8px;cursor:pointer;font-size:14px;">
+                    <i class="bi bi-arrow-counterclockwise"></i> 重置
+                </button>
+            </div>
+            <div style="font-size:12px;color:#9ca3af;line-height:1.6;">
+                <i class="bi bi-info-circle"></i> 修改后即时生效（运行时），重启服务后恢复为 config.py 中的默认值。若需永久生效，请同步修改 config.py 文件或设置对应的环境变量。
+            </div>`;
+            body.innerHTML=html;
+        }
+
+        function toggleSettingPwd(key){
+            const el=document.getElementById('setting_'+key);
+            if(!el)return;
+            el.type=el.type==='password'?'text':'password';
+        }
+
+        async function saveSettings(){
+            const inputs=document.querySelectorAll('[id^="setting_"]');
+            const payload={};
+            inputs.forEach(el=>{
+                const key=el.id.replace('setting_','');
+                payload[key]=el.value;
+            });
+
+            try{
+                const r=await fetch('/settings',{
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body:JSON.stringify(payload)
+                });
+                const d=await r.json();
+                if(d.success){
+                    settingsShowMsg(`已保存 ${d.updated.length} 项配置`,'#10b981');
+                }else{
+                    settingsShowMsg(d.message||'保存失败','#ef4444');
+                }
+            }catch(e){
+                settingsShowMsg('保存失败: '+e.message,'#ef4444');
+            }
+        }
+
+        async function resetSettings(){
+            try{
+                const r=await fetch('/settings/reset',{method:'POST'});
+                const d=await r.json();
+                if(d.success){
+                    renderSettingsForm(d.settings);
+                    settingsShowMsg('已重置为默认配置','#10b981');
+                }else{
+                    settingsShowMsg(d.message||'重置失败','#ef4444');
+                }
+            }catch(e){
+                settingsShowMsg('重置失败: '+e.message,'#ef4444');
+            }
+        }
+
+        function settingsShowMsg(msg,color){
+            const el=document.getElementById('settingsMsg');
+            if(!el)return;
+            el.textContent=msg;el.style.background=color;el.style.display='block';
+            setTimeout(()=>el.style.display='none',4000);
+        }
+
+    </script>
+</body>
+</html>

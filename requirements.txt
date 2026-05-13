@@ -1,0 +1,27 @@
+# ===== NingDe Program 部署依赖 =====
+
+# Web 框架
+Flask>=2.3,<4.0
+Werkzeug>=3.0,<4.0
+
+# 数据处理
+numpy>=1.26,<3.0
+pandas>=2.2,<3.0
+
+# LangChain RAG 框架
+langchain>=0.2,<1.0
+langchain-openai>=0.1,<1.0
+langchain-community>=0.2,<1.0
+langchain-core>=0.2,<1.0
+
+# OpenAI API 客户端
+openai>=1.40,<2.0
+
+# 向量数据库
+faiss-cpu>=1.8,<2.0
+
+# PDF 文档处理
+PyMuPDF>=1.24,<2.0
+
+# HTTP 请求
+requests>=2.31,<3.0
