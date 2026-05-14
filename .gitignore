@@ -13,6 +13,7 @@ extraction_results/
 
 # Docker 镜像包（体积太大）
 deploy/ningde-program.tar
+deploy.zip
 
 # Windows 系统文件
 Thumbs.db
